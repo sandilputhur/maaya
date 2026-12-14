@@ -11,13 +11,18 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>MAAYA — Two Souls, 210 Gates</title>
+<style>html,body{margin:0;height:100%;background:#05070a;color:#e9c27a;font-family:Georgia,serif}#boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}.boot-logo{font-size:52px;letter-spacing:.5em;padding-left:.5em}</style>
 <link rel="stylesheet" href="css/style.css">
 <script src="lib/peerjs/peerjs.min.js"></script>
-<script type="importmap">
-{ "imports": { "three": "./lib/three/three.module.min.js", "three/addons/": "./lib/three/addons/" } }
-</script>
 </head>
 <body>
+<script>
+// Safety net: if anything fails while starting, show the reason on screen instead of a black screen.
+window.__bootErr = function (msg) { var d = document.getElementById('bootErr'); if (!d) { d = document.createElement('div'); d.id = 'bootErr'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:999;background:#3a0d0d;color:#fff;font:13px/1.4 sans-serif;padding:12px 14px;white-space:pre-wrap;max-height:45vh;overflow:auto'; document.body.appendChild(d); } d.textContent += msg + '\n'; };
+window.addEventListener('error', function (e) { window.__bootErr('Error: ' + (e.message || e) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '')); });
+window.addEventListener('unhandledrejection', function (e) { window.__bootErr('Error: ' + ((e.reason && e.reason.message) || e.reason)); });
+setTimeout(function () { if (!window.__maayaStarted) window.__bootErr('MAAYA did not finish starting. Please send a screenshot of this to fix it.'); }, 25000);
+</script>
 <canvas id="gl"></canvas>
 <div id="vignette"></div>
 
@@ -29,7 +34,7 @@
 
 <section id="title" class="screen">
   <div class="logo-wrap">
-    <div class="logo-eyebrow">A mythic co-op adventure · 2 to 6 players</div>
+    <div class="logo-eyebrow">A tiny co-op adventure · 2 to 6 players</div>
     <h1 class="logo">MAAYA</h1>
     <div class="logo-sub">Two Souls · 210 Gates</div>
   </div>
@@ -41,7 +46,7 @@
   </nav>
   <button class="who" id="whoChip"><span class="dot"></span><span id="whoName">—</span><small>change name</small></button>
   <div class="wallet-chip" id="walletChip">◆ 0</div>
-  <div class="ver">v0.3</div>
+  <div class="ver">v0.4</div>
 </section>
 
 <section id="rooms" class="screen">
@@ -121,9 +126,11 @@
 
 <section id="play" class="screen">
   <div class="obj panel"><div class="obj-step" id="objStep"></div><b id="objTitle"></b><p id="objText"></p></div>
-  <div class="play-top"><span class="dia" id="diaHud">◆ 0/0</span><span class="timer" id="timer">0:00</span><span class="preview-tag" id="playTag"></span><button class="chip" id="exitPlay">Exit</button></div>
+  <div class="play-top"><span class="hearts" id="hearts">❤❤❤❤❤</span><span class="dia" id="diaHud">◆ 0/0</span><span class="timer" id="timer">0:00</span><span class="preview-tag" id="playTag"></span><button class="chip" id="exitPlay">Exit</button></div>
   <div class="bubble" id="bubble"><b id="bubbleName">Nila</b><span id="bubbleText"></span></div>
   <div class="play-hint" id="playHint"></div>
+  <div class="hurt-fx" id="hurtFx"></div>
+  <div class="down-box" id="downBox"><b id="downTitle">You're down!</b><span id="downText"></span><div class="bar"><i id="downBar"></i></div></div>
   <div class="controls-hint" id="ctrlHint">W A S D move · Shift run · Space jump · E shop · drag mouse to look</div>
   <div class="joy" id="joy"><i id="joyKnob"></i></div>
   <button class="jump-btn" id="jumpBtn">⤒</button>
@@ -152,7 +159,10 @@
 <section id="how" class="screen">
   <header class="bar"><button class="back" data-go="title">‹ Back</button><h2>How it works</h2><span></span></header>
   <div class="how-grid">
-    <div class="panel"><div class="ico">👥</div><h3>2 to 6 players</h3><p>Every gate needs everyone. Each gate changes with the number of players: more rune stones, longer codes, more lanterns. There is no solo mode (the AI preview is only for trying it out).</p></div>
+    <div class="panel"><div class="ico">🌱</div><h3>You are tiny</h3><p>Maaya's spell shrank you to the size of a grain of rice. Grass is a forest, a bottle cap is a stage, and the garden's bugs are giants. 210 gates lead you home.</p></div>
+    <div class="panel"><div class="ico">🕷</div><h3>Escape the bugs</h3><p>Ants, spiders, bees, butterflies and lizards hunt you. Run (Shift / push the stick all the way) to get away — they give up if you leave their ground, and none will follow you onto the gate's magic steps.</p></div>
+    <div class="panel"><div class="ico">❤</div><h3>Revive each other</h3><p>You have 5 hearts. If a bug knocks you down, a friend standing next to you for 2 seconds brings you back. Nobody comes in 15 seconds? You return to the checkpoint.</p></div>
+    <div class="panel"><div class="ico">👥</div><h3>2 to 6 players</h3><p>Every gate needs everyone and changes with the number of players: more cap buttons, longer codes, more dewdrops. There is no solo mode (the AI preview is only for trying it out).</p></div>
     <div class="panel"><div class="ico">🚪</div><h3>Rooms are saves</h3><p>Each room is one journey with one group. Make a room, share the code or invite friends. Open an old room later and you continue from where that group stopped.</p></div>
     <div class="panel"><div class="ico">◆</div><h3>Diamonds and shops</h3><p>Find diamonds hidden in every gate (some need a jump). Spend them at the realm shop stalls on new outfits, hair styles and colours.</p></div>
     <div class="panel"><div class="ico">⏱</div><h3>Timer and checkpoints</h3><p>Each gate has its own time limit. Run out and the gate closes. Reach a 🚩 checkpoint and you can retry from there.</p></div>
@@ -185,6 +195,7 @@
 </div>
 <div id="toast"><span id="toastText"></span><button class="chip" id="toastBtn"></button></div>
 
-<script type="module" src="js/main.js"></script>
+<script src="chars-data.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
