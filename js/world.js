@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Water } from 'three/addons/objects/Water.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { REALMS } from './levels.js';
 
 // ---------- noise ----------
 function hash(x, y, z) { let h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); }
@@ -324,9 +325,9 @@ export class World {
     const el = on ? -2.5 : 0.4, az = on ? 160 : 238;
     this.sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - el), THREE.MathUtils.degToRad(az));
     u.sunPosition.value.copy(this.sunDir); u.rayleigh.value = on ? 0.6 : 3.2; u.turbidity.value = on ? 2 : 10;
-    this.renderer.toneMappingExposure = on ? 0.5 : 0.36;
-    this.key.color.set(on ? '#8fa8ff' : '#c6d4ff'); this.key.intensity = on ? 0.55 : 2.0;
-    this.rim.intensity = on ? 0.25 : 1.6; this.hemi.intensity = on ? 0.18 : 0.35;
+    this.renderer.toneMappingExposure = on ? 0.62 : 0.36;
+    this.key.color.set(on ? '#8fa8ff' : '#c6d4ff'); this.key.intensity = on ? 0.9 : 2.0;
+    this.rim.intensity = on ? 0.25 : 1.6; this.hemi.intensity = on ? 0.32 : 0.35;
     this.scene.environmentIntensity = on ? 0.25 : 0.8;
     this.water.material.uniforms.sunDirection.value.copy(this.sunDir);
     this.ffMat.opacity = on ? 1 : 0.9;
@@ -409,11 +410,8 @@ export class World {
   }
 
   setRealm(i, instant = false) {
-    const R = [
-      ['#6fe3a0', '#1f7a55', 0x1d2b2a], ['#4fc3ff', '#1b4f8a', 0x152436], ['#ff7a3c', '#8a2b12', 0x2e1a16],
-      ['#ffd36b', '#9a6a1c', 0x2b2632], ['#a8e6ff', '#3c6f96', 0x1c2633], ['#b77cff', '#4a1f7a', 0x1a1428],
-    ][i];
-    this.realmT = { c1: new THREE.Color(R[0]), c2: new THREE.Color(R[1]), fog: new THREE.Color(R[2]) };
+    const R = REALMS[i] || REALMS[0];
+    this.realmT = { c1: new THREE.Color(R.color), c2: new THREE.Color(R.c2), fog: new THREE.Color(R.fog) };
     if (instant) this.applyRealm(1);
   }
   applyRealm(k) {
@@ -465,6 +463,7 @@ export class World {
       requestAnimationFrame(loop);
       const cap = this.fpsCap || 60, budget = 1000 / cap;
       if (now - last < budget - 2) return;            // frame cap (30 = battery saver)
+      if (this.paused) { last = now; this.clock.getDelta(); return; }
       const ft = now - last; last = now;
       this.ftAvg += (Math.min(ft, 100) - this.ftAvg) * 0.05;
       check += ft;

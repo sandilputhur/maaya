@@ -338,4 +338,12 @@ export class Gate2 extends Level {
   cleanup() { cleanupColliders(this.w); }
 }
 
-export const GATES = { 1: Gate1, 2: Gate2 };
+import { GenGate, gateInfo } from './gen.js';
+import { GATE_COUNT } from './levels.js';
+// Gates 1–2 are hand-built; 3–210 come from the generator.
+export function gateClass(n) { return n === 1 ? Gate1 : n === 2 ? Gate2 : n >= 3 && n <= GATE_COUNT ? GenGate : null; }
+export function gateMeta(n, players) {
+  if (n === 1) return { time: 150 + 15 * (players - 2), puzzles: ['Rune stones', 'Keeper bridge', 'Heart Crystal'] };
+  if (n === 2) return { time: 180 + 15 * (players - 2), puzzles: ['Seer & lanterns'] };
+  return gateInfo(n, players);
+}

@@ -5,6 +5,18 @@ import { Character } from './chars.js';
 import { glowSprite } from './world.js';
 
 export const V = (x, z) => new THREE.Vector2(x, z);
+
+export function nameTag(name, color = '#fff') {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), font = '600 44px "Segoe UI", Roboto, sans-serif';
+  g.font = font; const w = Math.ceil(g.measureText(name).width) + 48; c.width = w; c.height = 72;
+  g.font = font; g.fillStyle = 'rgba(8,10,14,.62)'; g.beginPath(); g.roundRect(2, 6, w - 4, 60, 30); g.fill();
+  g.strokeStyle = color; g.globalAlpha = 0.7; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1;
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, 38);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+  sp.scale.set((w / 72) * 0.42, 0.42, 1); sp.renderOrder = 999; sp.center.set(0.5, 0);
+  return sp;
+}
 const GRAV = 26, JUMP = 9.2;
 
 export class Level {
@@ -24,6 +36,8 @@ export class Level {
       return a;
     });
     this.me = this.actors.find((a) => a.local);
+    // name tags over everyone else's head (not over your own)
+    for (const a of this.actors) if (!a.local) { a.tag = nameTag(a.name, a.ch.look.base === 'nila' ? '#8fd3ff' : '#ffc46b'); a.tag.position.y = 3.75; a.ch.root.add(a.tag); }
     this.bots = this.actors.filter((a) => a.bot);
     world.play = this; world.showMenuHeroes(false);
     this.build();

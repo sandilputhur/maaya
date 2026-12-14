@@ -1,9 +1,9 @@
 import { World } from './world.js';
-import { LEVELS, REALMS, realmOf } from './levels.js';
+import { LEVELS, REALMS, realmOf, GATE_COUNT } from './levels.js';
 import { profile, settings, rooms, friends, starsOf, clearedOf, ago } from './saves.js';
 import { RoomNet, Presence, MAX_PLAYERS } from './net.js';
 import { loadChars, Character, DEFAULT_LOOK, OPTIONS, lookCopy } from './chars.js';
-import { GATES } from './gates.js';
+import { gateClass, gateMeta } from './gates.js';
 import { PortalFlight } from './transition.js';
 import { Creator } from './creator.js';
 
@@ -104,8 +104,8 @@ function renderRooms() {
       <div class="room-sig" style="background:linear-gradient(135deg,${R.color},${R.c2})">${esc((r.name || '?')[0].toUpperCase())}</div>
       <div><h4>${esc(r.name)}</h4>
         <div class="meta">With <b>${esc(who || 'nobody yet')}</b> · code <b>${esc(r.code)}</b></div>
-        <div class="meta">Gate <b>${r.level}</b> · ${R.name} · ${cl}/60 cleared · ★ ${starsOf(r)} · ${ago(r.lastPlayed)}</div>
-        <div class="prog"><i style="width:${(cl / 60) * 100}%;background:linear-gradient(90deg,${R.c2},${R.color})"></i></div></div>
+        <div class="meta">Gate <b>${r.level}</b> · ${R.name} · ${cl}/${GATE_COUNT} cleared · ★ ${starsOf(r)} · ${ago(r.lastPlayed)}</div>
+        <div class="prog"><i style="width:${(cl / GATE_COUNT) * 100}%;background:linear-gradient(90deg,${R.c2},${R.color})"></i></div></div>
       <div class="acts"><button class="btn gold" data-open="${esc(r.code)}">Continue</button><button class="del" data-del="${esc(r.code)}">Delete</button></div>
     </div>`;
   }).join('');
@@ -230,7 +230,7 @@ function renderLobby() {
   }).join('');
   $$('[data-addf]').forEach((b) => (b.onclick = () => { const p = cur.peers.get(b.dataset.addf); if (p) { friends.add({ uid: p.uid, name: p.name, base: p.look?.base, lastRoom: s.code }); toast(`${p.name} added to friends`); renderLobby(); } }));
   const R = realmOf(s.level);
-  $('#lobbyProgress').innerHTML = `Saved progress: <b style="color:${R.color}">Gate ${s.level}</b> · ${R.name} · ${clearedOf(s)}/60 cleared`;
+  $('#lobbyProgress').innerHTML = `Saved progress: <b style="color:${R.color}">Gate ${s.level}</b> · ${R.name} · ${clearedOf(s)}/${GATE_COUNT} cleared`;
   $('#readyBtn').textContent = cur.ready ? 'Ready ✓' : "I'm ready"; $('#readyBtn').classList.toggle('on', cur.ready);
   const n = list.length, allReady = n >= 2 && cur.ready && [...cur.peers.values()].every((p) => p.ready);
   $('#enterBtn').disabled = !allReady;
@@ -282,6 +282,7 @@ function renderMap() {
   $('#realmTabs').innerHTML = REALMS.map((r, i) => `<button class="realm-tab ${i === ri ? 'on' : ''} ${i * 10 + 1 > s.level ? 'locked' : ''}" style="--rc:${r.color}" data-r="${i}">${i * 10 + 1 > s.level ? '🔒 ' : ''}${i + 1}. ${esc(r.name)}</button>`).join('');
   $$('#realmTabs [data-r]').forEach((b) => (b.onclick = () => { cur.realm = +b.dataset.r; hideBrief(); renderMap(); }));
   $('#realmName').textContent = R.name; $('#realmTag').textContent = R.tag;
+  setTimeout(() => $('.realm-tab.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }), 50);
   let d = `M${PTS[0][0]},${PTS[0][1]}`;
   for (let i = 1; i < 10; i++) { const [x0, y0] = PTS[i - 1], [x1, y1] = PTS[i], mx = (x0 + x1) / 2; d += ` C${mx},${y0} ${mx},${y1} ${x1},${y1}`; }
   $('#pathSvg').innerHTML = `<path d="${d}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${R.color}" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" opacity=".85"/>`;
@@ -295,10 +296,10 @@ function renderMap() {
 function openBrief(n) {
   const L = LEVELS[n - 1], st = cur.save.done[n] || 0, np = roster().length;
   cur.sel = n;
-  $('#briefNum').textContent = `Gate ${n} of 60`; $('#briefTitle').textContent = L.title;
-  $('#briefCoop').textContent = '👥 ' + L.coop; $('#briefText').textContent = L.mystery;
-  const G = GATES[n];
-  $('#briefMeta').textContent = G ? `${np} players · time limit ${fmt(G.prototype.timeLimit.call({ n: np }))} · ◆ diamonds hidden` : 'This gate is still being built (Gates 1–2 are playable in this version).';
+  $('#briefNum').textContent = `Gate ${n} of ${GATE_COUNT}`; $('#briefTitle').textContent = L.title;
+  const G = gateClass(n), meta = gateMeta(n, Math.max(2, np));
+  $('#briefCoop').textContent = '🧩 ' + meta.puzzles.join(' · ') + (n % 10 === 0 ? '  ·  ⚔ Guardian gate' : ''); $('#briefText').textContent = L.mystery;
+  $('#briefMeta').textContent = `${np} players · time limit ${fmt(meta.time)} · ◆ diamonds hidden${n % 3 === 0 ? ' · ◆ shop stall' : ''}`;
   $('#briefStars').textContent = st ? '★'.repeat(st) + '☆'.repeat(3 - st) : 'Not cleared yet';
   $('#beginBtn').disabled = np < 2 || !G; $('#beginBtn').textContent = !G ? 'Coming soon' : np < 2 ? 'Needs 2+ players' : 'Begin together';
   $('#brief').classList.add('show');
@@ -331,7 +332,7 @@ function isLevelHost() {
   return roster()[0].id === me.id; // local test mode: lowest id runs the puzzle
 }
 function startLevel(n, cp, dropIn) {
-  const G = GATES[n]; if (!G) { toast('This gate is still being built'); return; }
+  const G = gateClass(n); if (!G) { toast('This gate is still being built'); return; }
   if (cur.level) { cur.level.exit(); cur.level = null; }
   $('#finish').classList.remove('show'); $('#failBox').classList.remove('show'); hideBrief();
   cur.gate = n; setRealmTheme(LEVELS[n - 1].realm);
@@ -355,8 +356,8 @@ function levelEnded(r) {
   $('#finTitle').textContent = `${LEVELS[n - 1].title} — cleared`;
   $('#finStars').textContent = '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars);
   $('#finText').textContent = `Time ${fmt(r.time)} · ◆ ${r.diamonds} diamond${r.diamonds === 1 ? '' : 's'} found (wallet ◆ ${profile.get().diamonds})`;
-  const hasNext = !!GATES[n + 1];
-  $('#finNext').disabled = !hasNext; $('#finNext').textContent = hasNext ? `Next Gate ${n + 1} ▶` : `Gate ${n + 1} coming soon`;
+  const hasNext = !!gateClass(n + 1);
+  $('#finNext').disabled = !hasNext; $('#finNext').textContent = hasNext ? `Next Gate ${n + 1} ▶` : `You finished all ${GATE_COUNT} gates!`;
   $('#finMap').textContent = cur.demo ? 'Menu' : 'Map';
   $('#finWait').textContent = cur.demo ? 'In the real game this progress is saved in your room.' : '';
   $('#finish').classList.add('show');
@@ -407,10 +408,12 @@ function renderDemo() {
   const n = cur.demoN || 2;
   $('#demoN').innerHTML = [2, 3, 4, 5, 6].map((k) => `<button class="${k === n ? 'on' : ''}" data-k="${k}">${k}</button>`).join('');
   $$('#demoN [data-k]').forEach((b) => (b.onclick = () => { cur.demoN = +b.dataset.k; renderDemo(); }));
-  $$('#demoGate [data-g]').forEach((b) => (b.onclick = () => { $$('#demoGate [data-g]').forEach((x) => x.classList.toggle('on', x === b)); }));
+  const showName = () => { const g = Math.max(1, Math.min(GATE_COUNT, +$('#demoGateN').value || 1)); const m = gateMeta(g, n); $('#demoGateName').textContent = `Gate ${g}: ${LEVELS[g - 1].title} — ${REALMS[LEVELS[g - 1].realm].name} · ${m.puzzles.join(' · ')} · ${fmt(m.time)}`; };
+  $$('#demoGate [data-g]').forEach((b) => (b.onclick = () => { $('#demoGateN').value = b.dataset.g; showName(); }));
+  $('#demoGateN').oninput = showName; showName();
 }
 $('#demoGo').onclick = () => {
-  const n = cur.demoN || 2, g = +($('#demoGate .on')?.dataset.g || 1);
+  const n = cur.demoN || 2, g = Math.max(1, Math.min(GATE_COUNT, +$('#demoGateN').value || 1));
   const players = [{ id: me.id, uid: me.uid, name: me.name, look: me.look }];
   for (let i = 0; i < n - 1; i++) players.push({ id: 'bot' + i, name: BOT_NAMES[i] + ' (AI)', look: botLook(i), bot: true });
   cur.demo = { players };
@@ -453,7 +456,6 @@ loadChars((k) => ($('#bootFill').style.width = 10 + k * 60 + '%')).then(() => {
     if (j) joinByCode(j);
   }, 600);
 }).catch((e) => { console.error(e); $('#bootTip').textContent = 'Could not start: ' + e.message; });
-
 // Android back button / gesture: step back through the menus instead of closing the app.
 window.onBack = () => {
   if ($('#modal').classList.contains('show')) { $('#modalNo').click(); return true; }

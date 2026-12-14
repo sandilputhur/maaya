@@ -65,7 +65,12 @@ export class Character {
         o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false;
         const ms = Array.isArray(o.material) ? o.material : [o.material];
         const cl = ms.map((m) => {
-          if (!this.mats[m.name]) { const c = m.clone(); c.side = THREE.FrontSide; this.mats[m.name] = c; }
+          if (!this.mats[m.name]) {
+            const c = m.clone(); c.side = THREE.FrontSide;
+            if (m.name.startsWith('hair_cards')) { c.alphaTest = 0.35; c.transparent = false; c.depthWrite = true; c.side = THREE.DoubleSide; }
+            if (m.name.startsWith('hair_strand')) c.side = THREE.DoubleSide;
+            this.mats[m.name] = c;
+          }
           return this.mats[m.name];
         });
         o.material = Array.isArray(o.material) ? cl : cl[0];
@@ -102,6 +107,8 @@ export class Character {
     }
     for (const [name, hex] of Object.entries(look.colors || {})) {
       const mat = this.mats[name]; if (mat) mat.color.set(hex);
+      if (name === 'hair') for (const [k, m] of Object.entries(this.mats)) if (k !== 'hair' && k.startsWith('hair')) m.color.set(hex).multiplyScalar(1.9);
+      if (name === 'hair' && this.mats.hair) this.mats.hair.color.multiplyScalar(0.55); // darker roots under the strands
       if (name === 'hair' && this.mats.lash) this.mats.lash.color.set(hex).multiplyScalar(0.8);
       if (name === 'boots' && this.mats.belt) this.mats.belt.color.set(hex).multiplyScalar(0.55);
     }

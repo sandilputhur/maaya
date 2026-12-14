@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>MAAYA — Two Souls, Sixty Gates</title>
+<title>MAAYA — Two Souls, 210 Gates</title>
 <link rel="stylesheet" href="css/style.css">
 <script src="lib/peerjs/peerjs.min.js"></script>
 <script type="importmap">
@@ -31,7 +31,7 @@
   <div class="logo-wrap">
     <div class="logo-eyebrow">A mythic co-op adventure · 2 to 6 players</div>
     <h1 class="logo">MAAYA</h1>
-    <div class="logo-sub">Two Souls · Sixty Gates</div>
+    <div class="logo-sub">Two Souls · 210 Gates</div>
   </div>
   <nav class="title-menu">
     <button class="btn big gold" data-go="rooms">Play</button>
@@ -41,7 +41,7 @@
   </nav>
   <button class="who" id="whoChip"><span class="dot"></span><span id="whoName">—</span><small>change name</small></button>
   <div class="wallet-chip" id="walletChip">◆ 0</div>
-  <div class="ver">v0.2</div>
+  <div class="ver">v0.3</div>
 </section>
 
 <section id="rooms" class="screen">
@@ -114,7 +114,7 @@
     <div class="panel-title">How many players?</div>
     <div class="seg6" id="demoN"></div>
     <div class="panel-title" style="margin-top:14px">Which gate?</div>
-    <div class="seg6" id="demoGate"><button data-g="1" class="on">1 · The Waking Gate</button><button data-g="2">2 · Lanterns of the Lost</button></div>
+    <div class="row" style="align-items:center"><input id="demoGateN" type="number" min="1" max="210" value="1" style="width:110px;margin:0"><div class="seg6" id="demoGate" style="flex:1"><button data-g="1">1</button><button data-g="2">2</button><button data-g="5">5</button><button data-g="10">10</button><button data-g="60">60</button><button data-g="150">150</button><button data-g="210">210</button></div></div><p class="hint" id="demoGateName" style="margin:8px 0 0"></p>
     <button class="btn gold wide" id="demoGo" style="margin-top:16px">Start</button>
   </div>
 </section>

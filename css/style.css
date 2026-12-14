@@ -289,3 +289,6 @@ input[type=range]{accent-color:var(--gold);width:100%}
   .slots6{grid-template-columns:repeat(6,minmax(0,1fr))}.slot6{min-height:84px;padding:8px 6px}
   .cr-panel{top:max(10px,env(safe-area-inset-top));bottom:max(10px,env(safe-area-inset-bottom));height:auto;left:auto;width:min(360px,48vw)}
 }
+
+.realm-tabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:6px;scrollbar-width:thin;max-width:100%}
+.realm-tab{flex:0 0 auto}
