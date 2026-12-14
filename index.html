@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>MAAYA — Two Souls, Sixty Gates</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="lib/peerjs/peerjs.min.js"></script>
+<script type="importmap">
+{ "imports": { "three": "./lib/three/three.module.min.js", "three/addons/": "./lib/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+
+<section id="boot" class="screen show">
+  <div class="boot-logo">MAAYA</div>
+  <div class="boot-bar"><i id="bootFill"></i></div>
+  <div class="boot-tip" id="bootTip">Waking the old gate…</div>
+</section>
+
+<section id="title" class="screen">
+  <div class="logo-wrap">
+    <div class="logo-eyebrow">A mythic co-op adventure · 2 to 6 players</div>
+    <h1 class="logo">MAAYA</h1>
+    <div class="logo-sub">Two Souls · Sixty Gates</div>
+  </div>
+  <nav class="title-menu">
+    <button class="btn big gold" data-go="rooms">Play</button>
+    <button class="btn" data-go="creator">Character</button>
+    <button class="btn demo" data-go="demo">▶ Try with AI partners</button>
+    <div class="row"><button class="btn" data-go="how">How it works</button><button class="btn" data-go="settings">Settings</button></div>
+  </nav>
+  <button class="who" id="whoChip"><span class="dot"></span><span id="whoName">—</span><small>change name</small></button>
+  <div class="wallet-chip" id="walletChip">◆ 0</div>
+  <div class="ver">v0.2</div>
+</section>
+
+<section id="rooms" class="screen">
+  <header class="bar"><button class="back" data-go="title">‹ Back</button><h2>Your Rooms</h2><span class="wallet-chip small" id="walletChip2">◆ 0</span></header>
+  <div class="rooms-grid">
+    <div class="panel rooms-list">
+      <div class="panel-title">Saved rooms <small>each room keeps its own progress</small></div>
+      <div id="roomList"></div>
+    </div>
+    <div class="rooms-side">
+      <div class="panel">
+        <div class="panel-title">Create a new room</div>
+        <p class="hint">Start from Gate 1 with up to 5 friends. Your other rooms stay saved.</p>
+        <input id="newName" maxlength="24" placeholder="Room name, e.g. Weekend crew">
+        <button class="btn gold wide" id="createBtn">Create room</button>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Join a friend's room</div>
+        <input id="joinCode" maxlength="6" placeholder="ROOM CODE" class="code-input">
+        <button class="btn wide" id="joinBtn">Join room</button>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Friends <small id="friendCount"></small></div>
+        <div id="friendList" class="friend-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="lobby" class="screen">
+  <header class="bar"><button class="back" id="leaveBtn">‹ Leave room</button><h2 id="lobbyName">Room</h2><span class="net-tag" id="netTag"></span></header>
+  <div class="lobby-code"><span>Room code</span><b id="lobbyCode">------</b><button class="chip" id="copyCode">Copy</button><button class="chip" id="shareCode">Share</button></div>
+  <div class="slots6" id="slots"></div>
+  <div class="lobby-bottom">
+    <div class="lobby-progress" id="lobbyProgress"></div>
+    <div class="lobby-msg" id="lobbyMsg"></div>
+    <div class="row lobby-btns">
+      <button class="btn" id="lobbyChar">Character</button>
+      <button class="btn" id="inviteBtn">Invite friends</button>
+      <button class="btn" id="readyBtn">I'm ready</button>
+      <button class="btn gold" id="enterBtn" disabled>Enter the realms</button>
+    </div>
+  </div>
+  <div class="invite panel" id="invitePanel"><div class="panel-title">Invite friends <button class="chip" id="inviteClose">✕</button></div><div id="inviteList" class="friend-list"></div></div>
+</section>
+
+<section id="map" class="screen">
+  <header class="bar"><button class="back" id="mapBack">‹ Lobby</button><h2>The Sixty Gates</h2><span class="pair" id="mapPair"></span></header>
+  <div class="realm-tabs" id="realmTabs"></div>
+  <div class="realm-head"><b id="realmName"></b><span id="realmTag"></span></div>
+  <div class="path-wrap"><svg id="pathSvg" viewBox="0 0 1000 420" preserveAspectRatio="none"></svg><div id="nodes"></div></div>
+  <aside class="brief panel" id="brief">
+    <div class="brief-num" id="briefNum"></div>
+    <h3 id="briefTitle"></h3>
+    <div class="brief-coop" id="briefCoop"></div>
+    <p id="briefText"></p>
+    <div class="brief-meta" id="briefMeta"></div>
+    <div class="brief-stars" id="briefStars"></div>
+    <button class="btn gold wide" id="beginBtn">Begin</button>
+    <button class="btn ghost wide" id="briefClose">Close</button>
+  </aside>
+</section>
+
+<section id="creator" class="screen"></section>
+
+<section id="demo" class="screen">
+  <header class="bar"><button class="back" data-go="title">‹ Back</button><h2>Try with AI partners</h2><span></span></header>
+  <div class="panel demo-box">
+    <p class="hint">See how a gate plays when you have nobody to play with. AI wardens join you. In the real game these are your friends.</p>
+    <div class="panel-title">How many players?</div>
+    <div class="seg6" id="demoN"></div>
+    <div class="panel-title" style="margin-top:14px">Which gate?</div>
+    <div class="seg6" id="demoGate"><button data-g="1" class="on">1 · The Waking Gate</button><button data-g="2">2 · Lanterns of the Lost</button></div>
+    <button class="btn gold wide" id="demoGo" style="margin-top:16px">Start</button>
+  </div>
+</section>
+
+<section id="play" class="screen">
+  <div class="obj panel"><div class="obj-step" id="objStep"></div><b id="objTitle"></b><p id="objText"></p></div>
+  <div class="play-top"><span class="dia" id="diaHud">◆ 0/0</span><span class="timer" id="timer">0:00</span><span class="preview-tag" id="playTag"></span><button class="chip" id="exitPlay">Exit</button></div>
+  <div class="bubble" id="bubble"><b id="bubbleName">Nila</b><span id="bubbleText"></span></div>
+  <div class="play-hint" id="playHint"></div>
+  <div class="controls-hint" id="ctrlHint">W A S D move · Shift run · Space jump · E shop · drag mouse to look</div>
+  <div class="joy" id="joy"><i id="joyKnob"></i></div>
+  <button class="jump-btn" id="jumpBtn">⤒</button>
+  <button class="shop-btn" id="shopBtn">◆ Shop</button>
+  <div class="finish" id="finish">
+    <div class="panel finish-box">
+      <div class="level-eyebrow" id="finEyebrow"></div>
+      <h2 id="finTitle"></h2>
+      <div class="finish-stars" id="finStars"></div>
+      <p id="finText"></p>
+      <div class="row"><button class="btn" id="finMap">Map</button><button class="btn" id="finAgain">Play again</button><button class="btn gold" id="finNext">Next Gate ▶</button></div>
+      <p class="hint" id="finWait"></p>
+    </div>
+  </div>
+  <div class="finish" id="failBox">
+    <div class="panel finish-box">
+      <div class="level-eyebrow">Time is up</div>
+      <h2>The gate closed</h2>
+      <p id="failText"></p>
+      <div class="row"><button class="btn" id="failQuit">Map</button><button class="btn" id="failRestart">Start over</button><button class="btn gold" id="failRetry">Retry from checkpoint</button></div>
+    </div>
+  </div>
+</section>
+<div id="flash"></div>
+
+<section id="how" class="screen">
+  <header class="bar"><button class="back" data-go="title">‹ Back</button><h2>How it works</h2><span></span></header>
+  <div class="how-grid">
+    <div class="panel"><div class="ico">👥</div><h3>2 to 6 players</h3><p>Every gate needs everyone. Each gate changes with the number of players: more rune stones, longer codes, more lanterns. There is no solo mode (the AI preview is only for trying it out).</p></div>
+    <div class="panel"><div class="ico">🚪</div><h3>Rooms are saves</h3><p>Each room is one journey with one group. Make a room, share the code or invite friends. Open an old room later and you continue from where that group stopped.</p></div>
+    <div class="panel"><div class="ico">◆</div><h3>Diamonds and shops</h3><p>Find diamonds hidden in every gate (some need a jump). Spend them at the realm shop stalls on new outfits, hair styles and colours.</p></div>
+    <div class="panel"><div class="ico">⏱</div><h3>Timer and checkpoints</h3><p>Each gate has its own time limit. Run out and the gate closes. Reach a 🚩 checkpoint and you can retry from there.</p></div>
+  </div>
+</section>
+
+<section id="settings" class="screen">
+  <header class="bar"><button class="back" data-go="title">‹ Back</button><h2>Settings</h2><span></span></header>
+  <div class="panel settings">
+    <label>Graphics quality
+      <div class="seg" id="qSeg"><button data-q="0">Low</button><button data-q="1">Medium</button><button data-q="2">High</button><button data-q="3">Ultra</button></div>
+    </label>
+    <label>Frame rate
+      <div class="seg seg2" id="fpsSeg"><button data-f="30">30 · battery saver</button><button data-f="60">60 · smooth</button></div>
+    </label>
+    <label class="tog">Bloom glow <input type="checkbox" id="sBloom"></label>
+    <label class="tog">Soft shadows <input type="checkbox" id="sShadows"></label>
+    <label class="tog">Camera motion (menus) <input type="checkbox" id="sMotion"></label>
+    <p class="hint">The game also lowers its own resolution for a moment if the phone gets slow or warm, and stops drawing when it is in the background.</p>
+  </div>
+</section>
+
+<div id="modal" class="modal">
+  <div class="panel modal-box">
+    <div class="panel-title" id="modalTitle"></div>
+    <p class="hint" id="modalText"></p>
+    <input id="modalInput" maxlength="16" placeholder="Your name">
+    <div class="row"><button class="btn ghost" id="modalNo">Cancel</button><button class="btn gold" id="modalYes">OK</button></div>
+  </div>
+</div>
+<div id="toast"><span id="toastText"></span><button class="chip" id="toastBtn"></button></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
